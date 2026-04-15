@@ -20,9 +20,9 @@ export function Sidebar({ activeTab, setActiveTab }: SidebarProps) {
     <aside className="w-64 border-r border-white/10 bg-black/40 backdrop-blur-xl flex flex-col h-full">
       <div className="p-6 flex items-center gap-3 border-b border-white/10">
         <div className="w-8 h-8 rounded bg-blue-600 flex items-center justify-center shadow-[0_0_15px_rgba(37,99,235,0.8)]">
-          <Truck className="w-5 h-5 text-white" />
+          <Activity className="w-5 h-5 text-white" />
         </div>
-        <h1 className="font-bold text-lg text-white tracking-wider uppercase">City<span className="text-blue-400">Waste</span></h1>
+        <h1 className="font-bold text-lg text-white tracking-wider uppercase">Smart<span className="text-blue-400">City</span></h1>
       </div>
 
       <nav className="flex-1 p-4 space-y-2">
