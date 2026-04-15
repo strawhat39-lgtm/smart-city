@@ -27,7 +27,7 @@ export function Dashboard() {
       try {
         const [binsData, alertsData, trucksData] = await Promise.all([
           api.get('/bins'),
-          api.get('/alerts'),
+          api.get('/alerts?active=true'),
           api.get('/trucks')
         ]);
 

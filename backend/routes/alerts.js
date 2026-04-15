@@ -8,7 +8,11 @@ const { protect } = require('../middleware/auth');
 // @access  Private
 router.get('/', protect, async (req, res) => {
   try {
-    const alerts = await Alert.find().sort({ resolved: 1, timestamp: -1 });
+    const filter = {};
+    if (req.query.active === 'true') {
+      filter.resolved = false;
+    }
+    const alerts = await Alert.find(filter).sort({ resolved: 1, timestamp: -1 });
     res.json(alerts);
   } catch (err) {
     res.status(500).json({ message: err.message });
