@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, Map, BarChart3, Bell, Settings, Truck, BrainCircuit } from 'lucide-react';
+import { LayoutDashboard, Map, BarChart3, Bell, Settings, Truck, BrainCircuit, Activity } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 
 interface SidebarProps {

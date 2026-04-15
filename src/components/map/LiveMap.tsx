@@ -40,9 +40,10 @@ const truckIcon = L.divIcon({
 interface LiveMapProps {
   bins: Bin[];
   trucks: Truck[];
+  simulationMode?: boolean;
 }
 
-export function LiveMap({ bins, trucks }: LiveMapProps) {
+export function LiveMap({ bins, trucks, simulationMode }: LiveMapProps) {
   const [selectedTruck, setSelectedTruck] = useState<Truck | null>(null);
   const [route, setRoute] = useState<[number, number][]>([]);
 
@@ -146,7 +147,7 @@ export function LiveMap({ bins, trucks }: LiveMapProps) {
                     ></div>
                   </div>
                   <p className="text-xs text-gray-500">
-                    Predicted Overflow: <span className="font-bold">{bin.predictedOverflowHours}h</span>
+                    Predicted Overflow: <span className="font-bold">{bin.predictedOverflowHours < 1 ? 'Imminent' : `${bin.predictedOverflowHours} min`}</span>
                   </p>
                 </div>
               </Popup>
@@ -174,22 +175,20 @@ export function LiveMap({ bins, trucks }: LiveMapProps) {
 
         {route.length > 1 && (
           <>
-            {/* Glow effect line */}
+            {/* Base glow */}
             <Polyline 
               positions={route} 
-              color="#3b82f6" 
-              weight={8} 
-              opacity={0.3} 
+              color={simulationMode ? "#ef4444" : "#3b82f6"} 
+              weight={12} 
+              opacity={0.2} 
               className="animate-pulse"
             />
-            {/* Core line */}
+            {/* Animated progressive dash */}
             <Polyline 
               positions={route} 
-              color="#60a5fa" 
-              weight={3} 
-              opacity={1} 
-              dashArray="10, 10"
-              className="animate-[dash_20s_linear_infinite]"
+              color={simulationMode ? "#f87171" : "#60a5fa"} 
+              weight={4} 
+              className="animated-route"
             />
           </>
         )}

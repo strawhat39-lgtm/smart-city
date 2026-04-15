@@ -5,17 +5,19 @@ import { Trash2, AlertTriangle, Truck as TruckIcon, Activity, BrainCircuit, Cloc
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { motion, AnimatePresence } from 'motion/react';
+import { CityHealthScore } from './CityHealthScore';
+import { SimulationToggle } from './SimulationToggle';
 
 interface DashboardOverviewProps {
   bins: Bin[];
   alerts: Alert[];
   trucks: Truck[];
   activities: ActivityEvent[];
-  stressMultiplier: number;
-  setStressMultiplier: (val: number) => void;
+  simulationMode: boolean;
+  setSimulationMode: (val: boolean) => void;
 }
 
-export function DashboardOverview({ bins, alerts, trucks, activities, stressMultiplier, setStressMultiplier }: DashboardOverviewProps) {
+export function DashboardOverview({ bins, alerts, trucks, activities, simulationMode, setSimulationMode }: DashboardOverviewProps) {
   const criticalBins = bins.filter(b => b.status === 'critical').length;
   const warningBins = bins.filter(b => b.status === 'warning').length;
   const activeTrucks = trucks.filter(t => t.status === 'active').length;
@@ -58,12 +60,7 @@ export function DashboardOverview({ bins, alerts, trucks, activities, stressMult
           />
         </div>
         <div className="lg:col-span-3">
-          <StatCard 
-            title="Avg Fill Level" 
-            value={`${avgFillLevel}%`} 
-            icon={Activity} 
-            color={avgFillLevel > 75 ? 'red' : avgFillLevel > 50 ? 'yellow' : 'green'}
-          />
+          <CityHealthScore bins={bins} />
         </div>
       </div>
 
@@ -99,7 +96,9 @@ export function DashboardOverview({ bins, alerts, trucks, activities, stressMult
                     <div className="flex items-center gap-2 text-sm relative z-10">
                       <Clock className="w-4 h-4 text-purple-400" />
                       <span className="text-white/80">Est. Overflow:</span>
-                      <span className="font-bold text-white">{bin.predictedOverflowHours} hrs</span>
+                      <span className={`font-bold ${bin.predictedOverflowHours < 15 ? 'text-red-400' : bin.predictedOverflowHours < 30 ? 'text-yellow-400' : 'text-green-400'}`}>
+                        {bin.predictedOverflowHours < 1 ? 'Imminent' : `${bin.predictedOverflowHours} min`}
+                      </span>
                     </div>
                   </motion.div>
                 ))}
@@ -111,82 +110,62 @@ export function DashboardOverview({ bins, alerts, trucks, activities, stressMult
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Zap className="w-5 h-5 text-blue-400" />
-                System Stress Test (Simulation)
+                System Testing
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-6">
-                <div className="flex justify-between text-sm">
-                  <span className="text-white/60">Waste Generation Rate</span>
-                  <span className="font-bold text-blue-400 bg-blue-500/10 px-3 py-1 rounded-full border border-blue-500/20">{stressMultiplier}x Normal</span>
-                </div>
-                
-                {/* Neumorphic Slider */}
-                <div className="relative h-6 bg-[#0a0a0a] rounded-full shadow-[inset_2px_2px_6px_rgba(0,0,0,0.8),inset_-1px_-1px_4px_rgba(255,255,255,0.05)] flex items-center px-1">
-                  <div 
-                    className="absolute h-4 rounded-full bg-gradient-to-r from-blue-600 to-purple-600 shadow-[0_0_10px_rgba(59,130,246,0.5)] pointer-events-none"
-                    style={{ width: `${((stressMultiplier - 1) / 9) * 100}%` }}
-                  />
-                  <input 
-                    type="range" 
-                    min="1" 
-                    max="10" 
-                    step="1"
-                    value={stressMultiplier}
-                    onChange={(e) => setStressMultiplier(Number(e.target.value))}
-                    className="w-full h-full appearance-none bg-transparent cursor-pointer relative z-10 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_0_10px_rgba(255,255,255,0.8)]"
-                  />
-                </div>
-                
-                <p className="text-xs text-white/40">
-                  Increase to simulate holiday seasons, events, or reduced collection frequency. Watch the predictive models and alerts react in real-time.
-                </p>
-              </div>
+              <SimulationToggle active={simulationMode} onToggle={setSimulationMode} />
             </CardContent>
           </Card>
         </div>
 
-        <Card className="flex flex-col h-[500px] lg:col-span-4 relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/80 pointer-events-none z-10" />
+        <Card className="flex flex-col h-[600px] lg:col-span-4 relative overflow-hidden group">
+          <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-blue-500/5 to-transparent pointer-events-none" />
+          <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]" />
+          
           <CardHeader className="relative z-20 bg-black/40 backdrop-blur-md border-b border-white/5">
             <CardTitle className="flex items-center justify-between">
-              Real-Time Activity
+              <span className="text-xs font-bold tracking-[0.2em] uppercase text-white/40">Operation Logs</span>
               <div className="flex items-center gap-2">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
                 </span>
-                <span className="text-xs text-white/40 uppercase tracking-wider">Live</span>
+                <span className="text-[10px] font-bold text-green-500/80 uppercase tracking-widest">Live Feed</span>
               </div>
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex-1 overflow-hidden relative">
-            <div className="absolute inset-0 overflow-y-auto p-6 pt-0 space-y-4 custom-scrollbar">
+          <CardContent className="flex-1 overflow-hidden relative pt-6">
+            <div className="absolute left-8 top-0 bottom-0 w-px bg-gradient-to-b from-white/10 via-white/5 to-transparent z-0" />
+            <div className="absolute inset-0 overflow-y-auto p-6 pt-0 space-y-8 custom-scrollbar relative z-10">
               <AnimatePresence initial={false}>
                 {activities.map((activity) => (
                   <motion.div 
                     key={activity.id}
-                    initial={{ opacity: 0, height: 0, x: -20 }}
-                    animate={{ opacity: 1, height: 'auto', x: 0 }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="flex gap-3 items-start"
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0 }}
+                    className="flex gap-6 items-start relative"
                   >
-                    <div className="mt-1">
-                      {activity.type === 'critical' && <div className="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]" />}
-                      {activity.type === 'warning' && <div className="w-2 h-2 rounded-full bg-yellow-500 shadow-[0_0_8px_rgba(234,179,8,0.8)]" />}
-                      {activity.type === 'info' && <div className="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]" />}
-                      {activity.type === 'success' && <div className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.8)]" />}
+                    <div className="relative z-20 mt-1.5 shrink-0">
+                      {activity.type === 'critical' && <div className="w-4 h-4 rounded-full bg-red-500 border-4 border-[#0a0a0a] shadow-[0_0_12px_rgba(239,68,68,0.8)]" />}
+                      {activity.type === 'warning' && <div className="w-4 h-4 rounded-full bg-yellow-500 border-4 border-[#0a0a0a] shadow-[0_0_12px_rgba(234,179,8,0.8)]" />}
+                      {activity.type === 'info' && <div className="w-4 h-4 rounded-full bg-blue-500 border-4 border-[#0a0a0a] shadow-[0_0_12px_rgba(59,130,246,0.8)]" />}
+                      {activity.type === 'success' && <div className="w-4 h-4 rounded-full bg-green-500 border-4 border-[#0a0a0a] shadow-[0_0_12px_rgba(34,197,94,0.8)]" />}
                     </div>
-                    <div>
-                      <p className={`text-sm ${activity.type === 'critical' ? 'text-red-200' : 'text-white/90'}`}>
+                    <div className="space-y-1">
+                      <p className="text-[10px] font-bold text-white/30 uppercase tracking-[0.15em]">
+                        {new Date(activity.timestamp).toLocaleTimeString([], { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                      </p>
+                      <p className={`text-sm leading-relaxed ${activity.type === 'critical' ? 'text-red-200 font-medium' : 'text-white/80'}`}>
                         {activity.message}
                       </p>
-                      <p className="text-xs text-white/40 mt-1">{new Date(activity.timestamp).toLocaleTimeString()}</p>
                     </div>
                   </motion.div>
                 ))}
               </AnimatePresence>
             </div>
+            <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black via-black/40 to-transparent pointer-events-none z-20" />
           </CardContent>
         </Card>
       </div>

@@ -6,6 +6,7 @@ import { LiveMap } from '../components/map/LiveMap';
 import { AnalyticsView } from '../components/analytics/AnalyticsView';
 import { AlertsView } from '../components/alerts/AlertsView';
 import { AIInsights } from '../components/ai/AIInsights';
+import { LiveAlertToast } from '../components/alerts/LiveAlertToast';
 import { initialBins, initialAlerts, initialTrucks } from '../lib/mockData';
 import { Bin, Alert, Truck, ActivityEvent } from '../types';
 
@@ -17,7 +18,7 @@ export function Dashboard() {
   const [activities, setActivities] = useState<ActivityEvent[]>([
     { id: 'act-init', message: 'System initialized. Monitoring 30 bins.', timestamp: new Date().toISOString(), type: 'info' }
   ]);
-  const [stressMultiplier, setStressMultiplier] = useState(1);
+  const [simulationMode, setSimulationMode] = useState(false);
 
   // Simulate real-time updates
   useEffect(() => {
@@ -25,9 +26,13 @@ export function Dashboard() {
       let newActivity: ActivityEvent | null = null;
 
       setBins(currentBins => {
+        const isHighWaste = simulationMode;
+        
         const newBins = currentBins.map(bin => {
-          // Simulate fill level increase, accelerated by stressMultiplier
-          const increase = (Math.random() > 0.7 ? 1 : 0) * stressMultiplier;
+          if (bin.fillLevel > 90 && Math.random() > 0.8) {
+             return { ...bin, fillLevel: 0, status: 'normal', predictedOverflowHours: 99, lastUpdated: new Date().toISOString() };
+          }
+          const increase = (Math.random() > (isHighWaste ? 0.3 : 0.7) ? (isHighWaste ? 3 : 1) : 0);
           const newFillLevel = Math.min(100, bin.fillLevel + increase);
           
           let status: 'normal' | 'warning' | 'critical' = 'normal';
@@ -51,14 +56,14 @@ export function Dashboard() {
             };
           }
 
-          // Update predicted overflow hours
-          const predictedOverflowHours = Math.max(1, Math.floor((100 - newFillLevel) / (Math.random() * 5 * stressMultiplier + 1)));
+          // Update predicted overflow minutes
+          const minutesRemaining = Math.max(0, Math.floor(((100 - newFillLevel) / (increase || 1)) * 3));
 
           return {
             ...bin,
             fillLevel: newFillLevel,
             status,
-            predictedOverflowHours,
+            predictedOverflowHours: minutesRemaining,
             lastUpdated: new Date().toISOString()
           };
         });
@@ -90,8 +95,8 @@ export function Dashboard() {
         if (truck.status === 'active') {
           return {
             ...truck,
-            currentLat: truck.currentLat + (Math.random() - 0.5) * 0.002 * stressMultiplier,
-            currentLng: truck.currentLng + (Math.random() - 0.5) * 0.002 * stressMultiplier,
+            currentLat: truck.currentLat + (Math.random() - 0.5) * 0.002 * (simulationMode ? 3 : 1),
+            currentLng: truck.currentLng + (Math.random() - 0.5) * 0.002 * (simulationMode ? 3 : 1),
           };
         }
         return truck;
@@ -104,7 +109,7 @@ export function Dashboard() {
     }, 3000); // Update every 3 seconds for demo purposes
 
     return () => clearInterval(interval);
-  }, [stressMultiplier]);
+  }, [simulationMode]);
 
   const markAlertAsRead = (id: string) => {
     setAlerts(alerts.map(a => a.id === id ? { ...a, read: true } : a));
@@ -112,6 +117,7 @@ export function Dashboard() {
 
   return (
     <div className="flex h-screen bg-[#050505] text-white overflow-hidden font-sans selection:bg-blue-500/30">
+      <LiveAlertToast latestAlert={alerts[0]} />
       {/* Background ambient glow */}
       <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
         <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-blue-900/20 blur-[150px] animate-ambient-drift" />
@@ -133,11 +139,11 @@ export function Dashboard() {
                   alerts={alerts} 
                   trucks={trucks} 
                   activities={activities}
-                  stressMultiplier={stressMultiplier}
-                  setStressMultiplier={setStressMultiplier}
+                  simulationMode={simulationMode}
+                  setSimulationMode={setSimulationMode}
                 />
               )}
-              {activeTab === 'map' && <LiveMap bins={bins} trucks={trucks} />}
+              {activeTab === 'map' && <LiveMap bins={bins} trucks={trucks} simulationMode={simulationMode} />}
               {activeTab === 'analytics' && <AnalyticsView bins={bins} />}
               {activeTab === 'alerts' && <AlertsView alerts={alerts} markAsRead={markAlertAsRead} />}
               {activeTab === 'ai' && <AIInsights bins={bins} alerts={alerts} />}
